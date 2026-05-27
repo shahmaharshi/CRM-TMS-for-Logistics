@@ -1,0 +1,138 @@
+@using AutoTransport.Domain.Entities
+@model Order
+@{ ViewData["Title"] = $"Order {Model.OrderNumber}"; var dispatch = ViewBag.Dispatch as Dispatch; var invoice = ViewBag.Invoice as Invoice; }
+
+<div class="at-page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+        <a asp-action="Index" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1>Order <span class="at-tracking">@Model.OrderNumber</span></h1>
+            <p style="color:#64748b;font-size:13px;margin-top:2px">Created @Model.CreatedAt.ToString("MMM dd, yyyy")</p>
+        </div>
+    </div>
+    <span class="at-badge @Model.Status.ToString().ToLower()" style="font-size:13px;padding:6px 14px">@Model.Status</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- Order Info -->
+        <div class="at-card mb-4">
+            <div class="at-card-title mb-4"><i class="bi bi-file-text me-2"></i>Order Details</div>
+            <div class="at-detail-grid">
+                <div class="at-detail-row"><span class="at-detail-label">Customer</span><span class="at-detail-value">@Model.CustomerName</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Email</span><span class="at-detail-value">@Model.CustomerEmail</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Phone</span><span class="at-detail-value">@Model.CustomerPhone</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Vehicle</span><span class="at-detail-value">@Model.VehicleYear @Model.VehicleMake @Model.VehicleModel</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Type / Condition</span><span class="at-detail-value">@Model.VehicleType · @(Model.IsRunning ? "Running" : "Non-running")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Signed</span><span class="at-detail-value">@(Model.IsSigned ? "✅ Yes" : "❌ Awaiting signature")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Pickup</span><span class="at-detail-value">@Model.PickupLocation</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Delivery</span><span class="at-detail-value">@Model.DeliveryLocation</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Quoted Price</span><span class="at-detail-value" style="font-weight:700;font-size:16px;color:#16a34a">$@Model.QuotedPrice.ToString("N2")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Carrier Pay</span><span class="at-detail-value">@(Model.CarrierPay.HasValue ? "$" + Model.CarrierPay.Value.ToString("N2") : "Not set")</span></div>
+                @if (Model.CarrierPay.HasValue)
+                {
+                    <div class="at-detail-row"><span class="at-detail-label">Profit</span><span class="at-detail-value at-profit">$@Model.Profit.ToString("N2")</span></div>
+                }
+            </div>
+        </div>
+
+        <!-- Dispatch Info -->
+        @if (dispatch is not null)
+        {
+            <div class="at-card mb-4">
+                <div class="at-card-title mb-4"><i class="bi bi-map me-2"></i>Dispatch</div>
+                <div class="at-detail-grid">
+                    <div class="at-detail-row"><span class="at-detail-label">Tracking #</span><span class="at-detail-value"><span class="at-tracking">@dispatch.TrackingNumber</span></span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Status</span><span class="at-detail-value"><span class="at-badge @dispatch.Status.ToString().ToLower()">@dispatch.Status</span></span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Carrier</span><span class="at-detail-value">@dispatch.CarrierName</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Driver</span><span class="at-detail-value">@dispatch.DriverName · @dispatch.DriverPhone</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Scheduled Pickup</span><span class="at-detail-value">@dispatch.ScheduledPickup.ToString("MMM dd, yyyy")</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Actual Pickup</span><span class="at-detail-value">@(dispatch.ActualPickup.HasValue ? dispatch.ActualPickup.Value.ToString("MMM dd, yyyy") : "—")</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Delivered</span><span class="at-detail-value">@(dispatch.ActualDelivery.HasValue ? dispatch.ActualDelivery.Value.ToString("MMM dd, yyyy") : "—")</span></div>
+                </div>
+                <div style="margin-top:12px">
+                    <a asp-controller="Dispatches" asp-action="Details" asp-route-id="@dispatch.Id" class="at-btn at-btn-secondary at-btn-sm">
+                        <i class="bi bi-map"></i> View Dispatch
+                    </a>
+                </div>
+            </div>
+        }
+
+        <!-- Invoice -->
+        @if (invoice is not null)
+        {
+            <div class="at-card">
+                <div class="at-card-title mb-3"><i class="bi bi-receipt me-2"></i>Invoice</div>
+                <div class="at-detail-grid">
+                    <div class="at-detail-row"><span class="at-detail-label">Invoice #</span><span class="at-detail-value">@invoice.InvoiceNumber</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Total</span><span class="at-detail-value" style="font-weight:700">$@invoice.TotalAmount.ToString("N2")</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Status</span><span class="at-detail-value"><span class="at-badge @invoice.Status.ToString().ToLower()">@invoice.Status</span></span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Due Date</span><span class="at-detail-value">@invoice.DueDate.ToString("MMM dd, yyyy")</span></div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Actions -->
+    <div class="col-lg-4">
+        @if (Model.Status == AutoTransport.Domain.Enums.OrderStatus.Pending && !Model.IsSigned)
+        {
+            <div class="at-card mb-3">
+                <div class="at-card-title mb-3"><i class="bi bi-pen me-2"></i>Record E-Signature</div>
+                <form asp-action="Sign" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="at-form-group">
+                        <label>Signature URL / Reference</label>
+                        <input name="signatureUrl" class="form-control" placeholder="DocuSign URL or reference" required/>
+                    </div>
+                    <button type="submit" class="at-btn at-btn-primary w-100 justify-content-center"><i class="bi bi-pen"></i> Record Signature</button>
+                </form>
+            </div>
+        }
+
+        @if (Model.IsSigned && Model.Status == AutoTransport.Domain.Enums.OrderStatus.Signed)
+        {
+            <div class="at-card mb-3" style="border:2px solid #16a34a">
+                <div class="at-card-title mb-3" style="color:#16a34a"><i class="bi bi-check-circle me-2"></i>Confirm Order</div>
+                <p style="font-size:13px;color:#64748b;margin-bottom:12px">Order is signed. Confirm to enable dispatch creation.</p>
+                <form asp-action="Confirm" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="at-btn at-btn-success w-100 justify-content-center"><i class="bi bi-check2-all"></i> Confirm Order</button>
+                </form>
+            </div>
+        }
+
+        @if (Model.Status == AutoTransport.Domain.Enums.OrderStatus.Confirmed && dispatch is null)
+        {
+            <div class="at-card mb-3" style="border:2px solid #1e40af">
+                <div class="at-card-title mb-3" style="color:#1e40af"><i class="bi bi-truck me-2"></i>Create Dispatch</div>
+                <p style="font-size:13px;color:#64748b;margin-bottom:12px">Order is confirmed and ready for carrier assignment.</p>
+                <a asp-controller="Dispatches" asp-action="Create" asp-route-orderId="@Model.Id" class="at-btn at-btn-primary w-100 justify-content-center">
+                    <i class="bi bi-truck"></i> Create Dispatch
+                </a>
+            </div>
+        }
+
+        @if (invoice is null && Model.Status != AutoTransport.Domain.Enums.OrderStatus.Cancelled)
+        {
+            <div class="at-card mb-3">
+                <div class="at-card-title mb-3"><i class="bi bi-receipt me-2"></i>Generate Invoice</div>
+                <form asp-action="GenerateInvoice" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="at-btn at-btn-secondary w-100 justify-content-center"><i class="bi bi-receipt"></i> Generate & Email Invoice</button>
+                </form>
+            </div>
+        }
+
+        @if (Model.Status != AutoTransport.Domain.Enums.OrderStatus.Delivered && Model.Status != AutoTransport.Domain.Enums.OrderStatus.Cancelled)
+        {
+            <div class="at-card">
+                <div class="at-card-title mb-3 text-danger"><i class="bi bi-x-circle me-2"></i>Cancel Order</div>
+                <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Cancel this order?')">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="at-btn at-btn-danger w-100 justify-content-center">Cancel Order</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

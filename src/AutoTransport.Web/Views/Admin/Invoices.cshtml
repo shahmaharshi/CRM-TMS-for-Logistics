@@ -1,0 +1,66 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<Invoice>
+@{ ViewData["Title"] = "Invoices"; }
+
+<div class="at-page-header">
+    <div><h1>Invoices</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Manage all customer invoices and payments</p></div>
+</div>
+
+<div class="at-stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+    <div class="at-stat">
+        <div class="at-stat-icon amber"><i class="bi bi-clock"></i></div>
+        <div class="at-stat-label">Outstanding</div>
+        <div class="at-stat-value">$@Model.Where(i => i.Status == InvoiceStatus.Pending).Sum(i => i.TotalAmount).ToString("N0")</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon green"><i class="bi bi-check-circle"></i></div>
+        <div class="at-stat-label">Collected</div>
+        <div class="at-stat-value">$@Model.Where(i => i.Status == InvoiceStatus.Paid).Sum(i => i.TotalAmount).ToString("N0")</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon rose"><i class="bi bi-exclamation-triangle"></i></div>
+        <div class="at-stat-label">Overdue</div>
+        <div class="at-stat-value">@Model.Count(i => i.Status == InvoiceStatus.Pending && i.DueDate < DateTime.UtcNow)</div>
+    </div>
+</div>
+
+<div class="at-table-wrap">
+    @if (Model.Any())
+    {
+        <table class="table">
+            <thead><tr><th>Invoice #</th><th>Customer</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Paid At</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var inv in Model)
+                {
+                    <tr>
+                        <td><span class="at-tracking">@inv.InvoiceNumber</span></td>
+                        <td>
+                            <div style="font-weight:500">@inv.CustomerName</div>
+                            <div style="font-size:12px;color:#64748b">@inv.CustomerEmail</div>
+                        </td>
+                        <td style="font-weight:600">$@inv.TotalAmount.ToString("N2")</td>
+                        <td style="font-size:13px;color:@(inv.DueDate < DateTime.UtcNow && inv.Status == InvoiceStatus.Pending ? "#dc2626" : "#374151")">
+                            @inv.DueDate.ToString("MMM dd, yyyy")
+                            @if (inv.DueDate < DateTime.UtcNow && inv.Status == InvoiceStatus.Pending)
+                            { <span style="font-size:11px;color:#dc2626"> (Overdue)</span> }
+                        </td>
+                        <td><span class="at-badge @inv.Status.ToString().ToLower()">@inv.Status</span></td>
+                        <td style="font-size:12px;color:#64748b">@(inv.PaidAt.HasValue ? inv.PaidAt.Value.ToString("MMM dd") : "—")</td>
+                        <td>
+                            @if (inv.Status == InvoiceStatus.Pending)
+                            {
+                                <form asp-action="MarkInvoicePaid" asp-route-id="@inv.Id" method="post" style="display:inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="at-btn at-btn-success at-btn-sm">
+                                        <i class="bi bi-check"></i> Mark Paid
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else { <div class="at-empty"><i class="bi bi-receipt"></i><div>No invoices yet</div></div> }
+</div>

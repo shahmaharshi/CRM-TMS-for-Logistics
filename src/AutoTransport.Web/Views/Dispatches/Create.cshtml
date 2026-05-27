@@ -1,0 +1,82 @@
+@using AutoTransport.Domain.Entities
+@{ ViewData["Title"] = "Create Dispatch"; var orders = (ViewBag.Orders as IEnumerable<Order>) ?? new List<Order>(); var carriers = (ViewBag.Carriers as IEnumerable<Carrier>) ?? new List<Carrier>(); }
+
+<div class="at-page-header">
+    <div><h1>Create Dispatch</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Assign a confirmed order to a carrier</p></div>
+    <a asp-action="Index" class="at-btn at-btn-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-file-text me-2"></i>Select Order</div>
+                <div class="at-form-group">
+                    <label>Confirmed Order *</label>
+                    <select name="orderId" class="form-select" required>
+                        <option value="">Select an order...</option>
+                        @foreach (var o in orders)
+                        {
+                            <option value="@o.Id" selected="@(ViewBag.SelectedOrderId?.ToString() == o.Id.ToString())">
+                                @o.OrderNumber — @o.CustomerName — @o.VehicleYear @o.VehicleMake @o.VehicleModel (@o.PickupLocation → @o.DeliveryLocation)
+                            </option>
+                        }
+                    </select>
+                    @if (!orders.Any()) { <p style="font-size:12px;color:#dc2626;margin-top:6px"><i class="bi bi-exclamation-circle"></i> No confirmed orders available. Confirm an order first.</p> }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-truck-front me-2"></i>Select Carrier</div>
+                <div class="at-form-group">
+                    <label>Carrier *</label>
+                    <select name="carrierId" class="form-select" required>
+                        <option value="">Select a carrier...</option>
+                        @foreach (var c in carriers)
+                        {
+                            <option value="@c.Id">@c.Name @(c.IsInsuranceExpired ? "⚠️ Insurance Expired" : "") · Rating: @c.Rating/5</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-person me-2"></i>Driver & Schedule</div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="at-form-group">
+                            <label>Driver Name *</label>
+                            <input name="driverName" class="form-control" placeholder="John Driver" required/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="at-form-group">
+                            <label>Driver Phone *</label>
+                            <input name="driverPhone" class="form-control" placeholder="(555) 123-4567" required/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="at-form-group">
+                            <label>Scheduled Pickup Date *</label>
+                            <input name="scheduledPickup" type="datetime-local" class="form-control" required/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <a asp-action="Index" class="at-btn at-btn-secondary">Cancel</a>
+                <button type="submit" class="at-btn at-btn-primary" @(!orders.Any() ? "disabled" : "")>
+                    <i class="bi bi-truck"></i> Create Dispatch
+                </button>
+            </div>
+        </div>
+    </div>
+</form>

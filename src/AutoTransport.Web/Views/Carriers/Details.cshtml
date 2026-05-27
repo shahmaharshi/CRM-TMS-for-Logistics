@@ -1,0 +1,90 @@
+@using AutoTransport.Domain.Entities
+@model Carrier
+@{ ViewData["Title"] = Model.Name; var history = (ViewBag.DispatchHistory as IEnumerable<Dispatch>) ?? new List<Dispatch>(); }
+
+<div class="at-page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+        <a asp-action="Index" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-arrow-left"></i></a>
+        <div><h1>@Model.Name</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Carrier profile</p></div>
+    </div>
+    @if (Model.IsActive) { <span class="at-badge converted" style="font-size:13px;padding:6px 14px">Active</span> }
+    else { <span class="at-badge cancelled" style="font-size:13px;padding:6px 14px">Inactive</span> }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="at-card mb-4">
+            <div class="at-card-title mb-4"><i class="bi bi-building me-2"></i>Carrier Information</div>
+            <div class="at-detail-grid">
+                <div class="at-detail-row"><span class="at-detail-label">Company</span><span class="at-detail-value" style="font-weight:500">@Model.Name</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Contact</span><span class="at-detail-value">@Model.ContactName</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Email</span><span class="at-detail-value"><a href="mailto:@Model.Email">@Model.Email</a></span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Phone</span><span class="at-detail-value"><a href="tel:@Model.Phone">@Model.Phone</a></span></div>
+                <div class="at-detail-row"><span class="at-detail-label">DOT Number</span><span class="at-detail-value">@(Model.DotNumber ?? "—")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">MC Number</span><span class="at-detail-value">@(Model.McNumber ?? "—")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Insurance Provider</span><span class="at-detail-value">@(Model.InsuranceProvider ?? "Not set")</span></div>
+                <div class="at-detail-row">
+                    <span class="at-detail-label">Insurance Expiry</span>
+                    <span class="at-detail-value">
+                        @if (Model.InsuranceExpiry.HasValue)
+                        {
+                            @if (Model.IsInsuranceExpired)
+                            { <span style="color:#dc2626"><i class="bi bi-exclamation-triangle"></i> Expired @Model.InsuranceExpiry.Value.ToString("MMM dd, yyyy")</span> }
+                            else
+                            { <span style="color:#16a34a"><i class="bi bi-shield-check"></i> @Model.InsuranceExpiry.Value.ToString("MMM dd, yyyy")</span> }
+                        }
+                        else { @("Not set") }
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dispatch History -->
+        @if (history.Any())
+        {
+            <div class="at-table-wrap">
+                <div class="at-table-header"><span class="at-card-title"><i class="bi bi-clock-history me-2"></i>Dispatch History</span></div>
+                <table class="table">
+                    <thead><tr><th>Tracking #</th><th>Scheduled</th><th>Delivered</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in history)
+                        {
+                            <tr>
+                                <td><span class="at-tracking">@d.TrackingNumber</span></td>
+                                <td style="font-size:12px">@d.ScheduledPickup.ToString("MMM dd, yyyy")</td>
+                                <td style="font-size:12px">@(d.ActualDelivery.HasValue ? d.ActualDelivery.Value.ToString("MMM dd, yyyy") : "—")</td>
+                                <td><span class="at-badge @d.Status.ToString().ToLower()">@d.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Stats -->
+        <div class="at-card mb-3">
+            <div class="at-card-title mb-3"><i class="bi bi-graph-up me-2"></i>Performance</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div style="text-align:center;padding:16px;background:#f8fafc;border-radius:8px">
+                    <div style="font-size:28px;font-weight:700">@Model.TotalDeliveries</div>
+                    <div style="font-size:11px;color:#64748b;font-weight:500;text-transform:uppercase">Deliveries</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:#f8fafc;border-radius:8px">
+                    <div style="font-size:28px;font-weight:700;color:#d97706">@Model.Rating.ToString("F1")</div>
+                    <div style="font-size:11px;color:#64748b;font-weight:500;text-transform:uppercase">Rating / 5</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="at-card">
+            <div class="at-card-title mb-3"><i class="bi bi-lightning me-2"></i>Actions</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <a asp-controller="Dispatches" asp-action="Create" class="at-btn at-btn-primary w-100 justify-content-center">
+                    <i class="bi bi-truck"></i> Assign to Order
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

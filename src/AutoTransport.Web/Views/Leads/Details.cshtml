@@ -1,0 +1,132 @@
+@using AutoTransport.Domain.Entities
+@model Lead
+@{ ViewData["Title"] = "Lead Details"; var users = (ViewBag.Users as IEnumerable<AppUser>) ?? new List<AppUser>(); }
+
+<div class="at-page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+        <a asp-action="Index" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1>@Model.CustomerName</h1>
+            <p style="color:#64748b;font-size:13px;margin-top:2px">Lead created @Model.CreatedAt.ToString("MMM dd, yyyy")</p>
+        </div>
+    </div>
+    <span class="at-badge @Model.Status.ToString().ToLower()" style="font-size:13px;padding:6px 14px">@Model.Status</span>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column -->
+    <div class="col-lg-8">
+        <!-- Customer Info -->
+        <div class="at-card mb-4">
+            <div class="at-card-title mb-4"><i class="bi bi-person me-2"></i>Customer Information</div>
+            <div class="at-detail-grid">
+                <div class="at-detail-row"><span class="at-detail-label">Name</span><span class="at-detail-value">@Model.CustomerName</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Email</span><span class="at-detail-value"><a href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a></span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Phone</span><span class="at-detail-value"><a href="tel:@Model.CustomerPhone">@Model.CustomerPhone</a></span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Source</span><span class="at-detail-value">@Model.Source</span></div>
+            </div>
+        </div>
+
+        <!-- Vehicle -->
+        <div class="at-card mb-4">
+            <div class="at-card-title mb-4"><i class="bi bi-truck me-2"></i>Vehicle & Route</div>
+            <div class="at-detail-grid">
+                <div class="at-detail-row"><span class="at-detail-label">Vehicle</span><span class="at-detail-value">@Model.VehicleYear @Model.VehicleMake @Model.VehicleModel</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Type</span><span class="at-detail-value">@Model.VehicleType</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Condition</span><span class="at-detail-value">@(Model.IsRunning ? "✅ Running" : "⚠️ Non-running")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Quote</span><span class="at-detail-value" style="font-weight:600;color:#16a34a">@(Model.QuotedPrice.HasValue ? "$" + Model.QuotedPrice.Value.ToString("N0") : "Not quoted yet")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Pickup</span><span class="at-detail-value">@Model.PickupLocation @(string.IsNullOrEmpty(Model.PickupZip) ? "" : $"({Model.PickupZip})")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Delivery</span><span class="at-detail-value">@Model.DeliveryLocation @(string.IsNullOrEmpty(Model.DeliveryZip) ? "" : $"({Model.DeliveryZip})")</span></div>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #f1f5f9">
+                    <div class="at-detail-label">Notes</div>
+                    <p style="margin-top:4px;font-size:14px;color:#374151">@Model.Notes</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Right Column — Actions -->
+    <div class="col-lg-4">
+
+        <!-- Quote Action -->
+        @if (Model.Status == AutoTransport.Domain.Enums.LeadStatus.New || Model.Status == AutoTransport.Domain.Enums.LeadStatus.Contacted)
+        {
+            <div class="at-card mb-3">
+                <div class="at-card-title mb-3"><i class="bi bi-currency-dollar me-2"></i>Send Quote</div>
+                <form asp-action="SetQuote" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="at-form-group">
+                        <label>Quote Price ($)</label>
+                        <input name="price" type="number" step="0.01" class="form-control" placeholder="1500.00" value="@Model.QuotedPrice" required/>
+                    </div>
+                    <button type="submit" class="at-btn at-btn-success w-100 justify-content-center">
+                        <i class="bi bi-send"></i> Send Quote to Customer
+                    </button>
+                </form>
+            </div>
+        }
+
+        <!-- Convert to Order -->
+        @if (Model.Status == AutoTransport.Domain.Enums.LeadStatus.Quoted)
+        {
+            <div class="at-card mb-3" style="border:2px solid #1e40af">
+                <div class="at-card-title mb-3" style="color:#1e40af"><i class="bi bi-arrow-right-circle me-2"></i>Convert to Order</div>
+                <form asp-action="Convert" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="at-form-group">
+                        <label>Confirmed Price ($)</label>
+                        <input name="quotedPrice" type="number" step="0.01" class="form-control" value="@Model.QuotedPrice" required/>
+                    </div>
+                    <button type="submit" class="at-btn at-btn-primary w-100 justify-content-center">
+                        <i class="bi bi-check2-circle"></i> Convert to Order
+                    </button>
+                </form>
+            </div>
+        }
+
+        <!-- Assign -->
+        <div class="at-card mb-3">
+            <div class="at-card-title mb-3"><i class="bi bi-person-check me-2"></i>Assign To</div>
+            <form asp-action="Assign" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <div class="at-form-group">
+                    <select name="userId" class="form-select">
+                        <option value="">Select rep...</option>
+                        @foreach (var u in users)
+                        { <option value="@u.Id" selected="@(u.Id.ToString() == Model.AssignedToUserId)">@u.FullName (@u.Role)</option> }
+                    </select>
+                </div>
+                <button type="submit" class="at-btn at-btn-secondary w-100 justify-content-center">Assign</button>
+            </form>
+        </div>
+
+        <!-- Mark Lost -->
+            @if (Model.Status != AutoTransport.Domain.Enums.LeadStatus.Lost && Model.Status != AutoTransport.Domain.Enums.LeadStatus.Converted)
+        {
+            <div class="at-card mb-3">
+                <div class="at-card-title mb-3"><i class="bi bi-x-circle me-2 text-danger"></i>Mark as Lost</div>
+                <form asp-action="MarkLost" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="at-form-group">
+                        <input name="reason" class="form-control" placeholder="Reason (price, timing, competitor...)"/>
+                    </div>
+                    <button type="submit" class="at-btn at-btn-danger w-100 justify-content-center">Mark Lost</button>
+                </form>
+            </div>
+        }
+
+        <!-- Assignment info -->
+        <div class="at-card" style="background:#f8fafc">
+            <div class="at-detail-label mb-2">Assigned To</div>
+            <div style="font-size:14px;font-weight:500">@(Model.AssignedToUserName ?? "Unassigned")</div>
+            @if (Model.FollowUpDate.HasValue)
+            {
+                <div class="at-detail-label mt-3 mb-1">Follow-up Date</div>
+                <div style="font-size:14px">@Model.FollowUpDate.Value.ToString("MMM dd, yyyy")</div>
+            }
+        </div>
+    </div>
+</div>

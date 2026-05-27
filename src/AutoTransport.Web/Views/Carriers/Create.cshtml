@@ -1,0 +1,115 @@
+@using AutoTransport.Domain.Entities
+@{ ViewData["Title"] = "Add Carrier"; }
+
+<div class="at-page-header">
+    <div><h1>Add Carrier</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Enter DOT number to auto-fill carrier details from FMCSA</p></div>
+    <a asp-action="Index" class="at-btn at-btn-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <!-- DOT Lookup -->
+        <div class="col-12">
+            <div class="at-card" style="border:2px solid #1e40af">
+                <div class="at-card-title mb-3" style="color:#1e40af"><i class="bi bi-search me-2"></i>FMCSA DOT Lookup — Auto-fill carrier details</div>
+                <div style="display:flex;gap:10px;align-items:flex-end">
+                    <div class="at-form-group" style="margin:0;flex:1">
+                        <label>DOT Number</label>
+                        <input id="dotInput" class="form-control" placeholder="e.g. 1234567" maxlength="10"/>
+                    </div>
+                    <button type="button" onclick="lookupDot()" class="at-btn at-btn-primary">
+                        <i class="bi bi-search"></i> Lookup DOT
+                    </button>
+                </div>
+                <div id="dotResult" style="display:none;margin-top:12px;padding:12px;border-radius:8px;font-size:13px"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-building me-2"></i>Company Information</div>
+                <div class="at-form-group"><label>Company Name *</label><input id="nameInput" name="name" class="form-control" placeholder="ABC Transport LLC" required/></div>
+                <div class="at-form-group"><label>Contact Name *</label><input name="contactName" class="form-control" placeholder="John Smith" required/></div>
+                <div class="at-form-group"><label>Email *</label><input name="email" type="email" class="form-control" placeholder="contact@abctransport.com" required/></div>
+                <div class="at-form-group"><label>Phone *</label><input id="phoneInput" name="phone" class="form-control" placeholder="(555) 123-4567" required/></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-shield-check me-2"></i>Compliance</div>
+                <div class="at-form-group"><label>DOT Number</label><input id="dotField" name="dotNumber" class="form-control" placeholder="1234567"/></div>
+                <div class="at-form-group"><label>MC Number</label><input id="mcField" name="mcNumber" class="form-control" placeholder="MC-123456"/></div>
+                <div id="dotWarning" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;margin-top:8px"></div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <a asp-action="Index" class="at-btn at-btn-secondary">Cancel</a>
+                <button type="submit" class="at-btn at-btn-primary"><i class="bi bi-plus-circle"></i> Add Carrier</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+async function lookupDot() {
+    const dot = document.getElementById('dotInput').value.trim();
+    if (!dot) { alert('Enter a DOT number first'); return; }
+
+    const resultDiv = document.getElementById('dotResult');
+    resultDiv.style.display = 'block';
+    resultDiv.style.background = '#f8fafc';
+    resultDiv.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Looking up DOT ' + dot + '...';
+
+    const resp = await fetch(`/CarriersV2/LookupDot?dotNumber=${dot}`);
+    const data = await resp.json();
+
+    if (data.error) {
+        resultDiv.style.background = '#fee2e2';
+        resultDiv.style.color = '#991b1b';
+        resultDiv.innerHTML = `<i class="bi bi-exclamation-circle me-2"></i>${data.error}`;
+        return;
+    }
+
+    // Auto-fill form fields
+    document.getElementById('nameInput').value = data.legalName || '';
+    document.getElementById('phoneInput').value = data.phone || '';
+    document.getElementById('dotField').value = dot;
+    document.getElementById('mcField').value = data.mcNumber || '';
+
+    // Show warning if out of service
+    const warnDiv = document.getElementById('dotWarning');
+    if (data.warning) {
+        warnDiv.style.display = 'block';
+        warnDiv.style.background = '#fee2e2';
+        warnDiv.style.color = '#991b1b';
+        warnDiv.innerHTML = data.warning;
+    } else if (!data.hasAuthority) {
+        warnDiv.style.display = 'block';
+        warnDiv.style.background = '#fef3c7';
+        warnDiv.style.color = '#92400e';
+        warnDiv.innerHTML = '⚠️ Carrier does not have active MC authority — verify before assigning loads';
+    } else {
+        warnDiv.style.display = 'none';
+    }
+
+    resultDiv.style.background = '#f0fdf4';
+    resultDiv.style.color = '#166534';
+    resultDiv.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+            <div><div style="font-size:10px;color:#64748b;text-transform:uppercase">Legal Name</div><div style="font-weight:500">${data.legalName}</div></div>
+            <div><div style="font-size:10px;color:#64748b;text-transform:uppercase">MC Number</div><div>${data.mcNumber || '—'}</div></div>
+            <div><div style="font-size:10px;color:#64748b;text-transform:uppercase">Authority</div><div>${data.authorityStatus}</div></div>
+            <div><div style="font-size:10px;color:#64748b;text-transform:uppercase">Safety Rating</div><div>${data.safetyRating}</div></div>
+            <div><div style="font-size:10px;color:#64748b;text-transform:uppercase">Phone</div><div>${data.phone || '—'}</div></div>
+            <div><div style="font-size:10px;color:#64748b;text-transform:uppercase">Address</div><div style="font-size:11px">${data.address}</div></div>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:#16a34a"><i class="bi bi-check-circle me-1"></i>Form auto-filled from FMCSA. Please verify and add contact email.</div>
+    `;
+}
+
+document.getElementById('dotInput').addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); lookupDot(); } });
+</script>
+}

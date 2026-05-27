@@ -1,0 +1,58 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<AppUser>
+@{ ViewData["Title"] = "User Management"; }
+
+<div class="at-page-header">
+    <div><h1>Users</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Manage team members and their access roles</p></div>
+    <a asp-action="InviteUser" class="at-btn at-btn-primary"><i class="bi bi-person-plus"></i> Invite User</a>
+</div>
+
+<div class="at-table-wrap">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last Login</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px">
+                            <div style="width:32px;height:32px;border-radius:50%;background:#dbeafe;color:#1e40af;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;flex-shrink:0">
+                                @(u.FullName.Length > 0 ? u.FullName[0].ToString().ToUpper() : "U")
+                            </div>
+                            <span style="font-weight:500">@u.FullName</span>
+                        </div>
+                    </td>
+                    <td style="font-size:13px">@u.Email</td>
+                    <td>
+                        @{
+                            var roleColor = u.Role.ToString() switch {
+                                "Admin" => "background:#fee2e2;color:#991b1b",
+                                "Dispatcher" => "background:#dbeafe;color:#1e40af",
+                                "SalesRep" => "background:#dcfce7;color:#166534",
+                                _ => "background:#f1f5f9;color:#475569"
+                            };
+                        }
+                        <span class="at-badge" style="@roleColor">@u.Role</span>
+                    </td>
+                    <td style="font-size:12px;color:#64748b">@(u.LastLogin.HasValue ? u.LastLogin.Value.ToString("MMM dd, HH:mm") : "Never")</td>
+                    <td>
+                        @if (u.IsActive) { <span class="at-badge converted">Active</span> }
+                        else { <span class="at-badge cancelled">Inactive</span> }
+                    </td>
+                    <td>
+                        @if (u.IsActive)
+                        {
+                            <form asp-action="DeactivateUser" asp-route-id="@u.Id" method="post" style="display:inline"
+                                  onsubmit="return confirm('Deactivate @u.FullName?')">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="at-btn at-btn-secondary at-btn-sm">
+                                    <i class="bi bi-person-x"></i> Deactivate
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,125 @@
+@using AutoTransport.Application.DTOs
+@{ ViewData["Title"] = "New Lead"; }
+
+<div class="at-page-header">
+    <div>
+        <h1>New Lead</h1>
+        <p style="color:#64748b;font-size:13px;margin-top:2px">Enter customer and vehicle information</p>
+    </div>
+    <a asp-action="Index" class="at-btn at-btn-secondary"><i class="bi bi-arrow-left"></i> Back to Leads</a>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-person me-2"></i>Customer Information</div>
+                <div class="at-form-group">
+                    <label>Full Name *</label>
+                    <input name="CustomerName" class="form-control" placeholder="John Smith" required/>
+                </div>
+                <div class="at-form-group">
+                    <label>Email Address *</label>
+                    <input name="CustomerEmail" type="email" class="form-control" placeholder="john@example.com" required/>
+                </div>
+                <div class="at-form-group">
+                    <label>Phone Number</label>
+                    <input name="CustomerPhone" class="form-control" placeholder="(555) 123-4567"/>
+                </div>
+                <div class="at-form-group">
+                    <label>Lead Source</label>
+                    <select name="Source" class="form-select">
+                        @foreach (var s in Enum.GetNames<AutoTransport.Domain.Enums.LeadSource>())
+                            {
+                                <option value="@s">@s</option> }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-truck me-2"></i>Vehicle Information</div>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="at-form-group">
+                            <label>Year *</label>
+                            <input name="VehicleYear" type="number" class="form-control" placeholder="2022" min="1900" max="2030" required/>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="at-form-group">
+                            <label>Make *</label>
+                            <input name="VehicleMake" class="form-control" placeholder="Toyota" required/>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="at-form-group">
+                            <label>Model *</label>
+                            <input name="VehicleModel" class="form-control" placeholder="Camry" required/>
+                        </div>
+                    </div>
+                </div>
+                <div class="at-form-group">
+                    <label>Vehicle Type</label>
+                    <select name="VehicleType" class="form-select">
+                            @foreach (var t in Enum.GetNames<AutoTransport.Domain.Enums.VehicleType>())
+                            {
+                                <option value="@t">@t</option> }
+                    </select>
+                </div>
+                <div class="at-form-group">
+                    <label>Vehicle Condition</label>
+                    <div style="display:flex;gap:16px;margin-top:4px">
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400">
+                            <input type="radio" name="IsRunning" value="true" checked/> Running
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400">
+                            <input type="radio" name="IsRunning" value="false"/> Non-running
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-geo-alt me-2"></i>Transport Route</div>
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <div class="at-form-group">
+                            <label>Pickup Location *</label>
+                            <input name="PickupLocation" class="form-control" placeholder="Chicago, IL" required/>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="at-form-group">
+                            <label>Pickup ZIP</label>
+                            <input name="PickupZip" class="form-control" placeholder="60601"/>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="at-form-group">
+                            <label>Delivery Location *</label>
+                            <input name="DeliveryLocation" class="form-control" placeholder="Los Angeles, CA" required/>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="at-form-group">
+                            <label>Delivery ZIP</label>
+                            <input name="DeliveryZip" class="form-control" placeholder="90001"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <a asp-action="Index" class="at-btn at-btn-secondary">Cancel</a>
+                <button type="submit" class="at-btn at-btn-primary"><i class="bi bi-check-circle"></i> Create Lead</button>
+            </div>
+        </div>
+    </div>
+</form>

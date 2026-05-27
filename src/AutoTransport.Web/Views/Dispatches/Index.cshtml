@@ -1,0 +1,55 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<Dispatch>
+@{ ViewData["Title"] = "Dispatches"; }
+
+<div class="at-page-header">
+    <div><h1>Dispatches</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Real-time dispatch board — track every vehicle in transit</p></div>
+    <a asp-action="Create" class="at-btn at-btn-primary"><i class="bi bi-plus-circle"></i> New Dispatch</a>
+</div>
+
+<!-- Status Summary -->
+<div class="at-stats-grid" style="grid-template-columns:repeat(4,1fr)">
+    @{
+        var all = Model.ToList();
+        var statusGroups = new[] { ("Assigned","amber"), ("PickedUp","blue"), ("Delivered","green"), ("Cancelled","") };
+    }
+    @foreach (var (s, color) in statusGroups)
+    {
+        var count = all.Count(d => d.Status.ToString() == s);
+        <div class="at-stat">
+            <div class="at-stat-label">@s</div>
+            <div class="at-stat-value">@count</div>
+        </div>
+    }
+</div>
+
+<div class="at-table-wrap">
+    @if (Model.Any())
+    {
+        <table class="table">
+            <thead>
+                <tr><th>Tracking #</th><th>Order</th><th>Carrier / Driver</th><th>Scheduled Pickup</th><th>Actual Pickup</th><th>Delivered</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td><span class="at-tracking">@d.TrackingNumber</span></td>
+                        <td style="font-size:12px;color:#64748b">@d.OrderId.ToString()[..8]…</td>
+                        <td>
+                            <div style="font-weight:500">@d.CarrierName</div>
+                            <div style="font-size:12px;color:#64748b">@d.DriverName · @d.DriverPhone</div>
+                        </td>
+                        <td style="font-size:13px">@d.ScheduledPickup.ToString("MMM dd, yyyy")</td>
+                        <td style="font-size:13px">@(d.ActualPickup.HasValue ? d.ActualPickup.Value.ToString("MMM dd") : "—")</td>
+                        <td style="font-size:13px">@(d.ActualDelivery.HasValue ? d.ActualDelivery.Value.ToString("MMM dd") : "—")</td>
+                        <td><span class="at-badge @d.Status.ToString().ToLower()">@d.Status</span></td>
+                        <td><a asp-action="Details" asp-route-id="@d.Id" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    { <div class="at-empty"><i class="bi bi-map"></i><div>No dispatches yet</div></div> }
+</div>

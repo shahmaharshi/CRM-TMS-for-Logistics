@@ -1,0 +1,292 @@
+@{ ViewData["Title"] = "Quote Calculator"; }
+
+<div class="at-page-header">
+    <div><h1>Quote Calculator</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Build a quote with dynamic pricing. Add multiple vehicles.</p></div>
+    <a asp-controller="Leads" asp-action="Index" class="at-btn at-btn-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Route & Vehicles -->
+    <div class="col-lg-7">
+        <div class="at-card mb-4">
+            <div class="at-card-title mb-4"><i class="bi bi-geo-alt me-2"></i>Transport Route</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="at-form-group">
+                        <label>Pickup Location *</label>
+                        <input id="pickupInput" class="form-control at-autocomplete" placeholder="Chicago, IL" autocomplete="off"/>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="at-form-group">
+                        <label>Delivery Location *</label>
+                        <input id="deliveryInput" class="form-control at-autocomplete" placeholder="Los Angeles, CA" autocomplete="off"/>
+                    </div>
+                </div>
+            </div>
+            <div id="distanceResult" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 14px;font-size:13px;margin-top:8px">
+                <i class="bi bi-map text-primary me-2"></i>
+                <span id="distanceText"></span>
+            </div>
+        </div>
+
+        <!-- Vehicles -->
+        <div class="at-card mb-4">
+            <div class="at-card-header">
+                <span class="at-card-title"><i class="bi bi-truck me-2"></i>Vehicles</span>
+                <button type="button" class="at-btn at-btn-secondary at-btn-sm" onclick="addVehicle()">
+                    <i class="bi bi-plus-circle"></i> Add Vehicle
+                </button>
+            </div>
+            <div id="vehiclesContainer">
+                <!-- Vehicle rows injected by JS -->
+            </div>
+        </div>
+
+        <!-- Transport Type -->
+        <div class="at-card">
+            <div class="at-card-title mb-3"><i class="bi bi-truck-front me-2"></i>Transport Options</div>
+            <div style="display:flex;gap:16px">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 16px;border:1px solid #e2e8f0;border-radius:8px;flex:1" id="openLabel">
+                    <input type="radio" name="transportType" value="open" checked onchange="updateType()"/>
+                    <div><div style="font-weight:500">Open Carrier</div><div style="font-size:12px;color:#64748b">Standard, most affordable</div></div>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 16px;border:1px solid #e2e8f0;border-radius:8px;flex:1" id="enclosedLabel">
+                    <input type="radio" name="transportType" value="enclosed" onchange="updateType()"/>
+                    <div><div style="font-weight:500">Enclosed Carrier</div><div style="font-size:12px;color:#64748b">+$300 premium protection</div></div>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Price Summary -->
+    <div class="col-lg-5">
+        <div class="at-card" style="position:sticky;top:70px">
+            <div class="at-card-title mb-4"><i class="bi bi-currency-dollar me-2"></i>Price Summary</div>
+            <div id="priceSummary">
+                <div class="at-empty" style="padding:24px">
+                    <i class="bi bi-calculator"></i>
+                    <div style="margin-top:8px;font-size:13px">Enter route and vehicles to calculate price</div>
+                </div>
+            </div>
+            <div id="quoteActions" style="display:none;margin-top:16px">
+                <div class="at-form-group">
+                    <label>Customer Name *</label>
+                    <input id="custName" class="form-control" placeholder="John Smith"/>
+                </div>
+                <div class="at-form-group">
+                    <label>Customer Email *</label>
+                    <input id="custEmail" type="email" class="form-control" placeholder="john@example.com"/>
+                </div>
+                <div class="at-form-group">
+                    <label>Adjustments ($)</label>
+                    <input id="adjustments" type="number" class="form-control" value="0" placeholder="0.00" oninput="updateTotal()"/>
+                </div>
+                <div class="at-form-group">
+                    <label>Notes</label>
+                    <textarea id="notes" class="form-control" rows="2" placeholder="Any special instructions..."></textarea>
+                </div>
+                <input type="hidden" id="leadId" value="@ViewBag.LeadId"/>
+                <button onclick="createQuote()" class="at-btn at-btn-primary w-100 justify-content-center mt-2">
+                    <i class="bi bi-file-text"></i> Create Quote
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const GOOGLE_KEY = '@ViewData["GoogleMapsKey"]';
+let vehicleCount = 0;
+let calculatedData = null;
+let isEnclosed = false;
+
+// Load Google Maps autocomplete
+if (GOOGLE_KEY) {
+    const script = document.createElement('script');
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&libraries=places&callback=initAutocomplete`;
+    script.async = true;
+    document.head.appendChild(script);
+}
+
+function initAutocomplete() {
+    ['pickupInput','deliveryInput'].forEach(id => {
+        const ac = new google.maps.places.Autocomplete(document.getElementById(id), { types: ['geocode'] });
+        ac.addListener('place_changed', () => {
+            if (vehicleCount > 0) recalculate();
+        });
+    });
+}
+
+function addVehicle() {
+    vehicleCount++;
+    const html = `
+    <div class="vehicle-row" id="vrow${vehicleCount}" style="border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span style="font-weight:500;font-size:13px">Vehicle ${vehicleCount}</span>
+            ${vehicleCount > 1 ? `<button type="button" class="at-btn at-btn-secondary at-btn-sm" onclick="removeVehicle(${vehicleCount})"><i class="bi bi-x"></i></button>` : ''}
+        </div>
+        <div class="row g-2">
+            <div class="col-2"><input name="year${vehicleCount}" class="form-control" placeholder="Year" type="number" min="1980" max="2030" oninput="recalculate()"/></div>
+            <div class="col-3"><input name="make${vehicleCount}" class="form-control" placeholder="Make" oninput="recalculate()"/></div>
+            <div class="col-3"><input name="model${vehicleCount}" class="form-control" placeholder="Model" oninput="recalculate()"/></div>
+            <div class="col-2">
+                <select name="type${vehicleCount}" class="form-select" onchange="recalculate()">
+                    <option>Sedan</option><option>SUV</option><option>Truck</option>
+                    <option>Van</option><option>Motorcycle</option><option>Boat</option><option>RV</option>
+                </select>
+            </div>
+            <div class="col-2">
+                <select name="running${vehicleCount}" class="form-select" onchange="recalculate()">
+                    <option value="true">Running</option>
+                    <option value="false">Non-run</option>
+                </select>
+            </div>
+        </div>
+        <div id="vprice${vehicleCount}" style="text-align:right;font-weight:600;color:#16a34a;font-size:13px;margin-top:6px"></div>
+    </div>`;
+    document.getElementById('vehiclesContainer').insertAdjacentHTML('beforeend', html);
+}
+
+function removeVehicle(n) {
+    document.getElementById(`vrow${n}`).remove();
+    recalculate();
+}
+
+function updateType() {
+    isEnclosed = document.querySelector('input[name=transportType]:checked').value === 'enclosed';
+    recalculate();
+}
+
+function getVehicles() {
+    const vehicles = [];
+    document.querySelectorAll('.vehicle-row').forEach((row, i) => {
+        const n = row.id.replace('vrow','');
+        vehicles.push({
+            make: document.querySelector(`[name=make${n}]`)?.value || '',
+            model: document.querySelector(`[name=model${n}]`)?.value || '',
+            year: parseInt(document.querySelector(`[name=year${n}]`)?.value) || 2020,
+            type: document.querySelector(`[name=type${n}]`)?.value || 'Sedan',
+            isRunning: document.querySelector(`[name=running${n}]`)?.value !== 'false'
+        });
+    });
+    return vehicles.filter(v => v.make);
+}
+
+async function recalculate() {
+    const pickup = document.getElementById('pickupInput').value;
+    const delivery = document.getElementById('deliveryInput').value;
+    const vehicles = getVehicles();
+    if (!pickup || !delivery || !vehicles.length) return;
+
+    const resp = await fetch('/Quotes/CalculatePrice', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json','RequestVerificationToken': document.querySelector('[name=__RequestVerificationToken]')?.value || ''},
+        body: JSON.stringify({ pickup, delivery, isEnclosed, vehicles })
+    });
+    const data = await resp.json();
+    calculatedData = data;
+
+    // Show distance
+    document.getElementById('distanceResult').style.display = 'block';
+    document.getElementById('distanceText').textContent = `${data.distanceText} · Est. ${Math.round(data.durationMinutes / 60)}h ${Math.round(data.durationMinutes % 60)}m drive`;
+
+    // Update per-vehicle prices
+    data.vehicles.forEach((v, i) => {
+        const rows = document.querySelectorAll('.vehicle-row');
+        if (rows[i]) {
+            const n = rows[i].id.replace('vrow','');
+            const priceEl = document.getElementById(`vprice${n}`);
+            if (priceEl) priceEl.textContent = `$${v.price.toLocaleString()}`;
+        }
+    });
+
+    updateTotal();
+    document.getElementById('quoteActions').style.display = 'block';
+}
+
+function updateTotal() {
+    if (!calculatedData) return;
+    const adj = parseFloat(document.getElementById('adjustments')?.value) || 0;
+    const total = calculatedData.total + adj;
+
+    const html = `
+        <div style="display:flex;flex-direction:column;gap:8px">
+            ${calculatedData.vehicles.map(v => `
+                <div style="display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid #f1f5f9">
+                    <span>${v.year || ''} ${v.make} ${v.model} (${v.type}${!v.isRunning ? ', Non-run' : ''})</span>
+                    <span style="font-weight:600">$${v.price.toLocaleString()}</span>
+                </div>`).join('')}
+            ${isEnclosed ? `<div style="display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid #f1f5f9;color:#7c3aed"><span>Enclosed carrier</span><span>+$300</span></div>` : ''}
+            ${adj !== 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid #f1f5f9;color:${adj > 0 ? '#16a34a' : '#dc2626'}"><span>Adjustment</span><span>${adj > 0 ? '+' : ''}$${adj.toLocaleString()}</span></div>` : ''}
+            <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:700;padding:12px 0;color:#1e40af">
+                <span>Total</span><span>$${total.toLocaleString()}</span>
+            </div>
+        </div>`;
+    document.getElementById('priceSummary').innerHTML = html;
+}
+
+async function createQuote() {
+    const name = document.getElementById('custName').value;
+    const email = document.getElementById('custEmail').value;
+    if (!name || !email) { alert('Please enter customer name and email.'); return; }
+    if (!calculatedData) { alert('Please calculate a price first.'); return; }
+
+    const adj = parseFloat(document.getElementById('adjustments').value) || 0;
+    const leadId = document.getElementById('leadId').value;
+
+    const payload = {
+        leadId: leadId || '00000000-0000-0000-0000-000000000000',
+        customerName: name,
+        customerEmail: email,
+        pickup: document.getElementById('pickupInput').value,
+        delivery: document.getElementById('deliveryInput').value,
+        miles: calculatedData.miles,
+        baseAmount: calculatedData.total,
+        adjustments: adj,
+        isEnclosed: isEnclosed,
+        notes: document.getElementById('notes').value,
+        vehicles: getVehicles().map((v, i) => ({
+            ...v,
+            price: calculatedData.vehicles[i]?.price || 0
+        }))
+    };
+
+    const token = document.cookie.split(';').find(c => c.trim().startsWith('XSRF-TOKEN='))?.split('=')[1] || '';
+    const resp = await fetch('/Quotes/Create', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.href = `/Quotes/Preview/${data.quoteId}`;
+    } else {
+        alert('Error creating quote. Please try again.');
+    }
+}
+
+// Init first vehicle on load
+addVehicle();
+
+// Prefill from lead if available
+@if (ViewBag.Lead != null) {
+    <text>
+    document.getElementById('pickupInput').value = '@ViewBag.Lead.PickupLocation';
+    document.getElementById('deliveryInput').value = '@ViewBag.Lead.DeliveryLocation';
+    document.getElementById('custName').value = '@ViewBag.Lead.CustomerName';
+    document.getElementById('custEmail').value = '@ViewBag.Lead.CustomerEmail';
+    document.getElementById('leadId').value = '@ViewBag.Lead.Id';
+    const makeEl = document.querySelector('[name=make1]');
+    const modelEl = document.querySelector('[name=model1]');
+    const yearEl = document.querySelector('[name=year1]');
+    if (makeEl) makeEl.value = '@ViewBag.Lead.VehicleMake';
+    if (modelEl) modelEl.value = '@ViewBag.Lead.VehicleModel';
+    if (yearEl) yearEl.value = '@ViewBag.Lead.VehicleYear';
+    setTimeout(recalculate, 500);
+    </text>
+}
+</script>
+@Html.AntiForgeryToken()
+}

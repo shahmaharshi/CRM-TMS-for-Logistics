@@ -1,0 +1,71 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<Order>
+@{ ViewData["Title"] = "Orders"; }
+
+<div class="at-page-header">
+    <div>
+        <h1>Orders</h1>
+        <p style="color:#64748b;font-size:13px;margin-top:2px">Track all transport orders through the full lifecycle</p>
+    </div>
+</div>
+
+<div class="at-card" style="padding:14px 20px;margin-bottom:16px">
+    <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="at-search">
+            <i class="bi bi-search" style="color:#64748b"></i>
+            <input name="search" value="@ViewBag.Search" placeholder="Order #, customer name..."/>
+        </div>
+        <select name="status" class="form-select" style="width:150px;font-size:13px;border-radius:8px;border:1px solid #e2e8f0;padding:8px 10px">
+            <option value="">All Status</option>
+            @foreach (var s in Enum.GetNames<AutoTransport.Domain.Enums.OrderStatus>())
+                {
+                    <option value="@s" selected="@(ViewBag.StatusFilter == s)">@s</option> }
+        </select>
+        <button type="submit" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-filter"></i> Filter</button>
+        <a asp-action="Index" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-x"></i> Clear</a>
+    </form>
+</div>
+
+<div class="at-table-wrap">
+    <div class="at-table-header">
+        <span style="font-size:13px;color:#64748b">@Model.Count() orders</span>
+    </div>
+    @if (Model.Any())
+    {
+        <table class="table">
+            <thead>
+                <tr><th>Order #</th><th>Customer</th><th>Vehicle</th><th>Route</th><th>Price</th><th>Profit</th><th>Status</th><th>Date</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model)
+                {
+                    <tr>
+                        <td><span class="at-tracking">@o.OrderNumber</span></td>
+                        <td>
+                            <div style="font-weight:500">@o.CustomerName</div>
+                            <div style="font-size:12px;color:#64748b">@o.CustomerEmail</div>
+                        </td>
+                        <td>@o.VehicleYear @o.VehicleMake @o.VehicleModel</td>
+                        <td>
+                            <div style="font-size:12px"><i class="bi bi-geo-alt text-primary"></i> @o.PickupLocation</div>
+                            <div style="font-size:12px;color:#64748b"><i class="bi bi-geo text-success"></i> @o.DeliveryLocation</div>
+                        </td>
+                        <td style="font-weight:600">$@o.QuotedPrice.ToString("N0")</td>
+                        <td class="at-profit">@(o.CarrierPay.HasValue ? "$" + o.Profit.ToString("N0") : "—")</td>
+                        <td><span class="at-badge @o.Status.ToString().ToLower()">@o.Status</span></td>
+                        <td style="font-size:12px;color:#64748b">@o.CreatedAt.ToString("MMM dd")</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@o.Id" class="at-btn at-btn-secondary at-btn-sm">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="at-empty"><i class="bi bi-file-text"></i><div>No orders found</div></div>
+    }
+</div>

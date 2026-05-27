@@ -1,0 +1,91 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<Lead>
+@{ ViewData["Title"] = "Leads"; }
+
+<div class="at-page-header">
+    <div>
+        <h1>Leads</h1>
+        <p style="color:#64748b;font-size:13px;margin-top:2px">Manage and track all customer inquiries</p>
+    </div>
+    <a asp-action="Create" class="at-btn at-btn-primary"><i class="bi bi-plus-circle"></i> New Lead</a>
+</div>
+
+<!-- Filters -->
+<div class="at-card" style="padding:14px 20px;margin-bottom:16px">
+    <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="at-search">
+            <i class="bi bi-search" style="color:#64748b"></i>
+            <input name="search" value="@ViewBag.Search" placeholder="Search name, email, vehicle..." style="width:250px"/>
+        </div>
+        <select name="status" class="form-select" style="width:140px;font-size:13px;border-radius:8px;border:1px solid #e2e8f0;padding:8px 10px">
+            <option value="">All Status</option>
+            @foreach (var s in Enum.GetNames<AutoTransport.Domain.Enums.LeadStatus>())
+                {
+                <option value="@s" selected="@(ViewBag.StatusFilter == s)">@s</option>
+            }
+        </select>
+        <button type="submit" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-filter"></i> Filter</button>
+        <a asp-action="Index" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-x"></i> Clear</a>
+    </form>
+</div>
+
+<div class="at-table-wrap">
+    <div class="at-table-header">
+        <span style="font-size:13px;color:#64748b">@Model.Count() leads found</span>
+    </div>
+    @if (Model.Any())
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Customer</th><th>Vehicle</th><th>Route</th>
+                    <th>Quote</th><th>Status</th><th>Assigned</th><th>Created</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var lead in Model)
+                {
+                    <tr>
+                        <td>
+                            <div style="font-weight:500">@lead.CustomerName</div>
+                            <div style="font-size:12px;color:#64748b">@lead.CustomerEmail</div>
+                            <div style="font-size:12px;color:#64748b">@lead.CustomerPhone</div>
+                        </td>
+                        <td>
+                            <div>@lead.VehicleYear @lead.VehicleMake @lead.VehicleModel</div>
+                            <div style="font-size:12px;color:#64748b">@lead.VehicleType · @(lead.IsRunning ? "Running" : "Non-running")</div>
+                        </td>
+                        <td>
+                            <div style="font-size:12px"><i class="bi bi-geo-alt text-primary"></i> @lead.PickupLocation</div>
+                            <div style="font-size:12px;color:#64748b"><i class="bi bi-geo text-success"></i> @lead.DeliveryLocation</div>
+                        </td>
+                        <td>
+                            @if (lead.QuotedPrice.HasValue)
+                            { <span style="font-weight:600;color:#16a34a">$@lead.QuotedPrice.Value.ToString("N0")</span> }
+                            else
+                            { <span style="color:#64748b">—</span> }
+                        </td>
+                        <td>
+                            <span class="at-badge @lead.Status.ToString().ToLower()">@lead.Status</span>
+                        </td>
+                        <td style="font-size:12px;color:#64748b">@(lead.AssignedToUserName ?? "Unassigned")</td>
+                        <td style="font-size:12px;color:#64748b">@lead.CreatedAt.ToString("MMM dd")</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@lead.Id" class="at-btn at-btn-secondary at-btn-sm">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="at-empty">
+            <i class="bi bi-people"></i>
+            <div>No leads found</div>
+            <a asp-action="Create" class="at-btn at-btn-primary mt-3"><i class="bi bi-plus"></i> Add First Lead</a>
+        </div>
+    }
+</div>

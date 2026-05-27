@@ -1,0 +1,62 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<Carrier>
+@{ ViewData["Title"] = "Carriers"; }
+
+<div class="at-page-header">
+    <div><h1>Carriers</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Manage your verified carrier network</p></div>
+    <a asp-action="Create" class="at-btn at-btn-primary"><i class="bi bi-plus-circle"></i> Add Carrier</a>
+</div>
+
+<div class="at-table-wrap">
+    @if (Model.Any())
+    {
+        <table class="table">
+            <thead>
+                <tr><th>Carrier</th><th>Contact</th><th>DOT / MC</th><th>Insurance</th><th>Rating</th><th>Deliveries</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>
+                            <div style="font-weight:500">@c.Name</div>
+                            <div style="font-size:12px;color:#64748b">@c.Email</div>
+                        </td>
+                        <td>
+                            <div>@c.ContactName</div>
+                            <div style="font-size:12px;color:#64748b">@c.Phone</div>
+                        </td>
+                        <td>
+                            <div style="font-size:12px">DOT: @(c.DotNumber ?? "—")</div>
+                            <div style="font-size:12px;color:#64748b">MC: @(c.McNumber ?? "—")</div>
+                        </td>
+                        <td>
+                            @if (c.InsuranceExpiry.HasValue)
+                            {
+                                @if (c.IsInsuranceExpired)
+                                { <span style="color:#dc2626;font-size:12px"><i class="bi bi-exclamation-triangle"></i> Expired @c.InsuranceExpiry.Value.ToString("MMM dd")</span> }
+                                else
+                                { <span style="color:#16a34a;font-size:12px"><i class="bi bi-shield-check"></i> Valid to @c.InsuranceExpiry.Value.ToString("MMM dd, yyyy")</span> }
+                            }
+                            else { <span style="color:#64748b;font-size:12px">Not set</span> }
+                        </td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:4px">
+                                <i class="bi bi-star-fill" style="color:#d97706;font-size:12px"></i>
+                                <span style="font-weight:600">@c.Rating.ToString("F1")</span>
+                            </div>
+                        </td>
+                        <td style="font-weight:500">@c.TotalDeliveries</td>
+                        <td>
+                            @if (c.IsActive) { <span class="at-badge converted">Active</span> }
+                            else { <span class="at-badge cancelled">Inactive</span> }
+                        </td>
+                        <td><a asp-action="Details" asp-route-id="@c.Id" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    { <div class="at-empty"><i class="bi bi-truck-front"></i><div>No carriers yet</div><a asp-action="Create" class="at-btn at-btn-primary mt-3"><i class="bi bi-plus"></i> Add First Carrier</a></div> }
+</div>

@@ -1,0 +1,52 @@
+@using AutoTransport.Domain.Entities
+@model PricingRule
+@{ ViewData["Title"] = "Pricing Rules"; }
+
+<div class="at-page-header">
+    <div><h1>Pricing Rules</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Configure how quotes are auto-calculated in the Quote Calculator</p></div>
+</div>
+
+<div class="row"><div class="col-lg-7">
+<div class="at-card">
+    <div class="at-card-title mb-4"><i class="bi bi-sliders me-2"></i>Rate Configuration</div>
+    <form method="post" asp-controller="Admin" asp-action="SavePricingRules">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id"/>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="at-form-group">
+                    <label>Base Rate per Mile ($)</label>
+                    <input asp-for="BaseRatePerMile" type="number" step="0.01" class="form-control"/>
+                    <small style="color:#64748b;font-size:11px">Applied to all vehicles before multipliers</small>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="at-form-group">
+                    <label>Minimum Charge ($)</label>
+                    <input asp-for="MinimumCharge" type="number" step="1" class="form-control"/>
+                    <small style="color:#64748b;font-size:11px">Floor price regardless of distance</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="at-section-title">Vehicle Type Multipliers</div>
+        <div class="row g-3">
+            <div class="col-md-4"><div class="at-form-group"><label>Sedan</label><input asp-for="SedanMultiplier" type="number" step="0.01" class="form-control"/></div></div>
+            <div class="col-md-4"><div class="at-form-group"><label>SUV</label><input asp-for="SuvMultiplier" type="number" step="0.01" class="form-control"/></div></div>
+            <div class="col-md-4"><div class="at-form-group"><label>Truck</label><input asp-for="TruckMultiplier" type="number" step="0.01" class="form-control"/></div></div>
+            <div class="col-md-4"><div class="at-form-group"><label>Van</label><input asp-for="VanMultiplier" type="number" step="0.01" class="form-control"/></div></div>
+            <div class="col-md-4"><div class="at-form-group"><label>Motorcycle</label><input asp-for="MotorcycleMultiplier" type="number" step="0.01" class="form-control"/></div></div>
+            <div class="col-md-4"><div class="at-form-group"><label>Boat</label><input asp-for="BoatMultiplier" type="number" step="0.01" class="form-control"/></div></div>
+        </div>
+
+        <div class="at-section-title">Surcharges (flat add)</div>
+        <div class="row g-3">
+            <div class="col-md-6"><div class="at-form-group"><label>Non-Running Surcharge ($)</label><input asp-for="NonRunningAdder" type="number" step="1" class="form-control"/></div></div>
+            <div class="col-md-6"><div class="at-form-group"><label>Enclosed Carrier Surcharge ($)</label><input asp-for="EnclosedAdder" type="number" step="1" class="form-control"/></div></div>
+        </div>
+
+        <button type="submit" class="at-btn at-btn-primary"><i class="bi bi-save"></i> Save Pricing Rules</button>
+    </form>
+</div>
+</div></div>

@@ -1,0 +1,149 @@
+@{ ViewData["Title"] = "Reports & Analytics"; }
+
+<div class="at-page-header">
+    <div><h1>Reports</h1><p style="color:#64748b;font-size:13px;margin-top:2px">Business intelligence and performance analytics</p></div>
+</div>
+
+<!-- KPI Row -->
+<div class="at-stats-grid" style="margin-bottom:24px">
+    <div class="at-stat">
+        <div class="at-stat-icon green"><i class="bi bi-currency-dollar"></i></div>
+        <div class="at-stat-label">Total Revenue</div>
+        <div class="at-stat-value">$@(((decimal)ViewBag.TotalRevenue).ToString("N0"))</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon blue"><i class="bi bi-graph-up"></i></div>
+        <div class="at-stat-label">Avg Order Value</div>
+        <div class="at-stat-value">$@(((decimal)ViewBag.AvgOrderValue).ToString("N0"))</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon teal"><i class="bi bi-percent"></i></div>
+        <div class="at-stat-label">Conversion Rate</div>
+        <div class="at-stat-value">@(((double)ViewBag.ConversionRate).ToString("F1"))%</div>
+        <div class="at-stat-sub">Leads to orders</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon amber"><i class="bi bi-receipt"></i></div>
+        <div class="at-stat-label">Outstanding</div>
+        <div class="at-stat-value">$@(((decimal)ViewBag.InvoiceSummary.TotalOutstanding).ToString("N0"))</div>
+        <div class="at-stat-sub">@ViewBag.InvoiceSummary.Overdue overdue</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Revenue Chart -->
+    <div class="col-lg-8">
+        <div class="at-card">
+            <div class="at-card-title mb-4"><i class="bi bi-bar-chart me-2"></i>Revenue — Last 12 Months</div>
+            @{
+                var revData = (dynamic)ViewBag.RevenueByMonth;
+                decimal maxRev = 1;
+                foreach (var m in revData) { if ((decimal)m.Revenue > maxRev) maxRev = (decimal)m.Revenue; }
+            }
+            <div style="display:flex;align-items:flex-end;gap:6px;height:140px">
+                @foreach (var m in revData)
+                {
+                    var pct = maxRev > 0 ? (double)((decimal)m.Revenue / maxRev * 100) : 0;
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end">
+                        @if ((decimal)m.Revenue > 0)
+                        { <div style="font-size:9px;color:#64748b">$@(((decimal)m.Revenue/1000).ToString("F0"))k</div> }
+                        <div style="width:100%;background:#1e40af;border-radius:3px 3px 0 0;min-height:3px;height:@pct%" title="@m.Month: $@((decimal)m.Revenue).ToString("N0")"></div>
+                        <div style="font-size:9px;color:#94a3b8;white-space:nowrap">@((string)m.Month)</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Conversion Funnel -->
+    <div class="col-lg-4">
+        <div class="at-card">
+            <div class="at-card-title mb-4"><i class="bi bi-filter me-2"></i>Conversion Funnel</div>
+            @{
+                var funnel = (dynamic)ViewBag.ConversionFunnel;
+                int topCount = 1;
+                foreach (var s in funnel) { if ((int)s.Count > topCount) topCount = (int)s.Count; }
+            }
+            @foreach (var stage in funnel)
+            {
+                var w = topCount > 0 ? (double)((int)stage.Count) / topCount * 100 : 0;
+                <div style="margin-bottom:10px">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
+                        <span>@stage.Stage</span><span style="font-weight:600">@stage.Count</span>
+                    </div>
+                    <div style="background:#f1f5f9;border-radius:4px;height:8px">
+                        <div style="background:#1e40af;height:8px;border-radius:4px;width:@w%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Lead Sources -->
+    <div class="col-lg-4">
+        <div class="at-card">
+            <div class="at-card-title mb-4"><i class="bi bi-pie-chart me-2"></i>Leads by Source</div>
+            @{
+                var sources = (dynamic)ViewBag.LeadsBySource;
+                int totalLeads = 0;
+                foreach (var s in sources) totalLeads += (int)s.Count;
+                if (totalLeads == 0) totalLeads = 1;
+                var sourceColors = new[] { "#1e40af", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#dc2626" };
+                int si = 0;
+            }
+            @foreach (var src in sources)
+            {
+                var pct = (double)((int)src.Count) / totalLeads * 100;
+                var color = sourceColors[si % sourceColors.Length]; si++;
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                    <div style="width:10px;height:10px;border-radius:50%;background:@color;flex-shrink:0"></div>
+                    <div style="flex:1;font-size:13px">@src.Source</div>
+                    <div style="font-size:13px;font-weight:600">@src.Count</div>
+                    <div style="font-size:11px;color:#64748b;width:36px;text-align:right">@pct.ToString("F0")%</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Carrier Performance -->
+    <div class="col-lg-8">
+        <div class="at-card">
+            <div class="at-card-title mb-4"><i class="bi bi-truck me-2"></i>Carrier Performance</div>
+            @{var carriers = (dynamic)ViewBag.CarrierPerformance;}
+            @if (carriers.Count == 0)
+            {
+                <div class="at-empty" style="padding:24px"><i class="bi bi-truck-front"></i><div>No carrier data yet</div></div>
+            }
+            else
+            {
+                <table class="table">
+                    <thead><tr><th>Carrier</th><th>Deliveries</th><th>On-Time</th><th>Rating</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in carriers)
+                        {
+                            var onTimePct = (int)c.Deliveries > 0 ? (double)((int)c.OnTime) / (int)c.Deliveries * 100 : 0;
+                            <tr>
+                                <td style="font-weight:500">@c.Name</td>
+                                <td>@c.Deliveries</td>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:6px">
+                                        <div style="background:#f1f5f9;border-radius:4px;height:6px;width:80px">
+                                            <div style="background:#16a34a;height:6px;border-radius:4px;width:@onTimePct%"></div>
+                                        </div>
+                                        <span style="font-size:12px;color:#64748b">@onTimePct.ToString("F0")%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:4px">
+                                        <i class="bi bi-star-fill" style="color:#d97706;font-size:12px"></i>
+                                        <span style="font-weight:600">@((decimal)c.Rating).ToString("F1")</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

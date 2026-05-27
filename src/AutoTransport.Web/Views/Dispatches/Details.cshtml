@@ -1,0 +1,138 @@
+@using AutoTransport.Domain.Entities
+@model Dispatch
+@{ ViewData["Title"] = $"Dispatch {Model.TrackingNumber}"; var order = ViewBag.Order as Order; }
+
+<div class="at-page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+        <a asp-action="Index" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1>Dispatch <span class="at-tracking">@Model.TrackingNumber</span></h1>
+            <p style="color:#64748b;font-size:13px;margin-top:2px">Created @Model.CreatedAt.ToString("MMM dd, yyyy")</p>
+        </div>
+    </div>
+    <span class="at-badge @Model.Status.ToString().ToLower()" style="font-size:13px;padding:6px 14px">@Model.Status</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="at-card mb-4">
+            <div class="at-card-title mb-4"><i class="bi bi-map me-2"></i>Dispatch Information</div>
+            <div class="at-detail-grid">
+                <div class="at-detail-row"><span class="at-detail-label">Tracking Number</span><span class="at-detail-value"><span class="at-tracking">@Model.TrackingNumber</span></span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Carrier</span><span class="at-detail-value" style="font-weight:500">@Model.CarrierName</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Driver</span><span class="at-detail-value">@Model.DriverName</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Driver Phone</span><span class="at-detail-value"><a href="tel:@Model.DriverPhone">@Model.DriverPhone</a></span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Scheduled Pickup</span><span class="at-detail-value">@Model.ScheduledPickup.ToString("MMM dd, yyyy")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Actual Pickup</span><span class="at-detail-value">@(Model.ActualPickup.HasValue ? Model.ActualPickup.Value.ToString("MMM dd, yyyy HH:mm") : "—")</span></div>
+                <div class="at-detail-row"><span class="at-detail-label">Actual Delivery</span><span class="at-detail-value">@(Model.ActualDelivery.HasValue ? Model.ActualDelivery.Value.ToString("MMM dd, yyyy HH:mm") : "—")</span></div>
+                @if (!string.IsNullOrEmpty(Model.SuperDispatchId))
+                {
+                    <div class="at-detail-row"><span class="at-detail-label">Super Dispatch ID</span><span class="at-detail-value">@Model.SuperDispatchId</span></div>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(Model.PickupNotes))
+            {
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #f1f5f9">
+                    <div class="at-detail-label">Pickup Notes</div>
+                    <p style="margin-top:4px">@Model.PickupNotes</p>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(Model.DeliveryNotes))
+            {
+                <div style="margin-top:12px">
+                    <div class="at-detail-label">Delivery Notes</div>
+                    <p style="margin-top:4px">@Model.DeliveryNotes</p>
+                </div>
+            }
+        </div>
+
+        @if (order is not null)
+        {
+            <div class="at-card">
+                <div class="at-card-title mb-4"><i class="bi bi-file-text me-2"></i>Linked Order</div>
+                <div class="at-detail-grid">
+                    <div class="at-detail-row"><span class="at-detail-label">Order #</span><span class="at-detail-value"><span class="at-tracking">@order.OrderNumber</span></span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Customer</span><span class="at-detail-value">@order.CustomerName</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Vehicle</span><span class="at-detail-value">@order.VehicleYear @order.VehicleMake @order.VehicleModel</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Route</span><span class="at-detail-value">@order.PickupLocation → @order.DeliveryLocation</span></div>
+                    <div class="at-detail-row"><span class="at-detail-label">Quote</span><span class="at-detail-value" style="font-weight:700;color:#16a34a">$@order.QuotedPrice.ToString("N2")</span></div>
+                </div>
+                <div style="margin-top:12px">
+                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="at-btn at-btn-secondary at-btn-sm">
+                        <i class="bi bi-file-text"></i> View Order
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Status Actions -->
+    <div class="col-lg-4">
+        @if (Model.Status == AutoTransport.Domain.Enums.DispatchStatus.Assigned)
+        {
+            <div class="at-card mb-3" style="border:2px solid #1e40af">
+                <div class="at-card-title mb-3" style="color:#1e40af"><i class="bi bi-box-arrow-up me-2"></i>Mark Picked Up</div>
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="newStatus" value="PickedUp"/>
+                    <div class="at-form-group">
+                        <label>Pickup Notes (optional)</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Any notes at pickup..."></textarea>
+                    </div>
+                    <button type="submit" class="at-btn at-btn-primary w-100 justify-content-center">
+                        <i class="bi bi-check"></i> Confirm Pickup
+                    </button>
+                </form>
+            </div>
+        }
+
+        @if (Model.Status == AutoTransport.Domain.Enums.DispatchStatus.PickedUp)
+        {
+            <div class="at-card mb-3" style="border:2px solid #16a34a">
+                <div class="at-card-title mb-3" style="color:#16a34a"><i class="bi bi-check-circle me-2"></i>Mark Delivered</div>
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="newStatus" value="Delivered"/>
+                    <div class="at-form-group">
+                        <label>Delivery Notes (optional)</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Any notes at delivery..."></textarea>
+                    </div>
+                    <button type="submit" class="at-btn at-btn-success w-100 justify-content-center">
+                        <i class="bi bi-check2-all"></i> Confirm Delivery
+                    </button>
+                </form>
+            </div>
+        }
+
+        @if (Model.Status == AutoTransport.Domain.Enums.DispatchStatus.Delivered)
+        {
+            <div class="at-card" style="background:#f0fdf4;border:1px solid #bbf7d0">
+                <div style="text-align:center;padding:20px">
+                    <i class="bi bi-check-circle-fill" style="font-size:40px;color:#16a34a"></i>
+                    <div style="font-weight:600;font-size:16px;margin-top:8px;color:#166534">Delivered Successfully</div>
+                    <div style="font-size:13px;color:#4ade80;margin-top:4px">@(Model.ActualDelivery.HasValue ? Model.ActualDelivery.Value.ToString("MMM dd, yyyy") : "")</div>
+                </div>
+            </div>
+        }
+
+        <div class="at-card mt-3">
+            <div class="at-card-title mb-3"><i class="bi bi-clock-history me-2"></i>Timeline</div>
+            <div style="position:relative;padding-left:20px">
+                <div style="position:absolute;left:7px;top:0;bottom:0;width:2px;background:#e2e8f0"></div>
+                @{
+                    void TimelineStep(string label, string? date, bool done) {
+                        <div style="position:relative;margin-bottom:16px">
+                            <div style="position:absolute;left:-20px;width:14px;height:14px;border-radius:50%;background:@(done ? "#16a34a" : "#e2e8f0");border:2px solid @(done ? "#16a34a" : "#cbd5e1");top:2px"></div>
+                            <div style="font-size:13px;font-weight:@(done ? "600" : "400");color:@(done ? "#0f172a" : "#94a3b8")">@label</div>
+                            @if (!string.IsNullOrEmpty(date)) { <div style="font-size:11px;color:#64748b">@date</div> }
+                        </div>
+                    }
+                    TimelineStep("Dispatch Created", Model.CreatedAt.ToString("MMM dd, HH:mm"), true);
+                    TimelineStep("Scheduled Pickup", Model.ScheduledPickup.ToString("MMM dd, yyyy"), true);
+                    TimelineStep("Vehicle Picked Up", Model.ActualPickup?.ToString("MMM dd, HH:mm"), Model.ActualPickup.HasValue);
+                    TimelineStep("Vehicle Delivered", Model.ActualDelivery?.ToString("MMM dd, HH:mm"), Model.ActualDelivery.HasValue);
+                }
+            </div>
+        </div>
+    </div>
+</div>

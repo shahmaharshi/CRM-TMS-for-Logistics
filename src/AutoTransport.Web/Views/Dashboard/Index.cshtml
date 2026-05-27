@@ -1,0 +1,144 @@
+@using AutoTransport.Application.DTOs
+@model DashboardStatsDto
+@{ ViewData["Title"] = "Dashboard"; }
+
+<div class="at-stats-grid">
+    <div class="at-stat">
+        <div class="at-stat-icon blue"><i class="bi bi-people"></i></div>
+        <div class="at-stat-label">Total Leads</div>
+        <div class="at-stat-value">@Model.TotalLeads</div>
+        <div class="at-stat-sub">+@Model.NewLeadsToday new today</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon amber"><i class="bi bi-file-text"></i></div>
+        <div class="at-stat-label">Active Orders</div>
+        <div class="at-stat-value">@Model.ActiveOrders</div>
+        <div class="at-stat-sub">@Model.TotalOrders total orders</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon teal"><i class="bi bi-map"></i></div>
+        <div class="at-stat-label">In Transit</div>
+        <div class="at-stat-value">@Model.InTransitDispatches</div>
+        <div class="at-stat-sub">@Model.TotalDispatches total dispatches</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon green"><i class="bi bi-currency-dollar"></i></div>
+        <div class="at-stat-label">Revenue This Month</div>
+        <div class="at-stat-value">$@Model.RevenueThisMonth.ToString("N0")</div>
+        <div class="at-stat-sub">$@Model.RevenueAllTime.ToString("N0") all time</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon purple"><i class="bi bi-truck-front"></i></div>
+        <div class="at-stat-label">Active Carriers</div>
+        <div class="at-stat-value">@Model.TotalCarriers</div>
+        <div class="at-stat-sub">Verified carriers</div>
+    </div>
+    <div class="at-stat">
+        <div class="at-stat-icon rose"><i class="bi bi-graph-up"></i></div>
+        <div class="at-stat-label">Conversion Rate</div>
+        <div class="at-stat-value">@(Model.TotalLeads > 0 ? $"{(double)Model.TotalOrders / Model.TotalLeads * 100:F0}%" : "—")</div>
+        <div class="at-stat-sub">Leads to orders</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Revenue Chart -->
+    <div class="col-lg-8">
+        <div class="at-card">
+            <div class="at-card-header">
+                <span class="at-card-title"><i class="bi bi-bar-chart me-2"></i>Monthly Revenue</span>
+            </div>
+            @{
+                var maxRev = Model.MonthlyRevenue.Any() ? Model.MonthlyRevenue.Max(m => m.Revenue) : 1m;
+                if (maxRev == 0) maxRev = 1;
+            }
+            <div class="at-chart-bar">
+                @foreach (var m in Model.MonthlyRevenue)
+                {
+                    var pct = (double)(m.Revenue / maxRev * 100);
+                    <div class="at-bar-col">
+                        <div style="font-size:10px;color:#64748b;margin-bottom:4px">$@((m.Revenue/1000).ToString("F0"))k</div>
+                        <div class="at-bar" style="height:@pct%" title="@m.Month: $@m.Revenue.ToString("N0")"></div>
+                        <div class="at-bar-label">@m.Month.Split(' ')[0]</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Leads by Status -->
+    <div class="col-lg-4">
+        <div class="at-card">
+            <div class="at-card-header">
+                <span class="at-card-title"><i class="bi bi-pie-chart me-2"></i>Leads by Status</span>
+            </div>
+            @foreach (var s in Model.LeadsByStatus)
+            {
+                var pct2 = Model.TotalLeads > 0 ? (double)s.Count / Model.TotalLeads * 100 : 0;
+                <div style="margin-bottom:10px">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
+                        <span>@s.Status</span><span style="font-weight:600">@s.Count</span>
+                    </div>
+                    <div style="background:#f1f5f9;border-radius:4px;height:6px">
+                        <div style="background:var(--at-primary);height:6px;border-radius:4px;width:@pct2%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="col-12">
+        <div class="at-table-wrap">
+            <div class="at-table-header">
+                <span class="at-card-title"><i class="bi bi-clock-history me-2"></i>Recent Activity</span>
+            </div>
+            @if (Model.RecentActivity.Any())
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Action</th><th>Entity</th><th>User</th><th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.RecentActivity)
+                        {
+                            <tr>
+                                <td><span class="at-badge new">@a.Action</span></td>
+                                <td>@a.Entity</td>
+                                <td>@a.User</td>
+                                <td style="color:#64748b;font-size:12px">@a.Time.ToString("MMM dd, HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="at-empty"><i class="bi bi-clock"></i>No recent activity</div>
+            }
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-12">
+        <div class="at-card">
+            <div class="at-card-title mb-3"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <a asp-controller="Leads" asp-action="Create" class="at-btn at-btn-primary">
+                    <i class="bi bi-plus-circle"></i> New Lead
+                </a>
+                <a asp-controller="Dispatches" asp-action="Create" class="at-btn at-btn-secondary">
+                    <i class="bi bi-truck"></i> Create Dispatch
+                </a>
+                <a asp-controller="Carriers" asp-action="Create" class="at-btn at-btn-secondary">
+                    <i class="bi bi-plus"></i> Add Carrier
+                </a>
+                <a asp-controller="Orders" asp-action="Index" asp-route-status="Confirmed" class="at-btn at-btn-secondary">
+                    <i class="bi bi-check-circle"></i> Ready to Dispatch
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

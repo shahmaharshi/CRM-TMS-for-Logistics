@@ -1,0 +1,99 @@
+@using AutoTransport.Domain.Entities
+@model IEnumerable<SuperDispatchLoad>
+@{ ViewData["Title"] = "Super Dispatch Inbox"; }
+
+<div class="at-page-header">
+    <div>
+        <h1><i class="bi bi-inbox me-2 text-primary"></i>Super Dispatch Inbox</h1>
+        <p style="color:#64748b;font-size:13px;margin-top:2px">Incoming load offers from Super Dispatch — accept to auto-create an order</p>
+    </div>
+    <button onclick="location.reload()" class="at-btn at-btn-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+</div>
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-warning mb-4" style="font-size:13px">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.ApiError
+        <br/><small>To connect Super Dispatch, add <code>SuperDispatch:ApiKey</code> and <code>SuperDispatch:ApiBase</code> to <code>appsettings.json</code>.</small>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="at-card">
+        <div class="at-empty" style="padding:48px">
+            <i class="bi bi-inbox" style="font-size:48px"></i>
+            <div style="font-size:16px;font-weight:500;margin-top:12px">No incoming loads</div>
+            <div style="font-size:13px;color:#64748b;margin-top:4px">Super Dispatch load offers will appear here when available</div>
+        </div>
+    </div>
+}
+else
+{
+    <div style="display:flex;flex-direction:column;gap:12px">
+        @foreach (var load in Model)
+        {
+            <div class="at-card" style="border-left:4px solid @(load.IsAccepted ? "#16a34a" : "#1e40af")">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+                    <div style="flex:1">
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                            <span style="font-weight:600;font-size:15px">@load.CustomerName</span>
+                            @if (load.IsAccepted)
+                            { <span class="at-badge converted">Accepted</span> }
+                            else
+                            { <span class="at-badge new">New Offer</span> }
+                            <span style="font-size:12px;color:#64748b">@load.CreatedAt.ToString("MMM dd, HH:mm")</span>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:13px">
+                            <div>
+                                <div style="font-size:11px;color:#64748b;font-weight:500;text-transform:uppercase;margin-bottom:2px">Route</div>
+                                <div><i class="bi bi-geo-alt text-primary" style="font-size:12px"></i> @load.PickupCity</div>
+                                <div><i class="bi bi-geo text-success" style="font-size:12px"></i> @load.DeliveryCity</div>
+                            </div>
+                            <div>
+                                <div style="font-size:11px;color:#64748b;font-weight:500;text-transform:uppercase;margin-bottom:2px">Vehicle</div>
+                                <div>@load.VehicleInfo</div>
+                            </div>
+                            <div>
+                                <div style="font-size:11px;color:#64748b;font-weight:500;text-transform:uppercase;margin-bottom:2px">Offered Price</div>
+                                <div style="font-size:18px;font-weight:700;color:#1e40af">$@load.Price.ToString("N0")</div>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(load.SuperDispatchId))
+                        {
+                            <div style="margin-top:8px;font-size:11px;color:#94a3b8">SD Load ID: @load.SuperDispatchId</div>
+                        }
+                    </div>
+                    @if (!load.IsAccepted)
+                    {
+                        <div style="display:flex;flex-direction:column;gap:8px;min-width:120px">
+                            <form asp-action="AcceptLoad" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="loadId" value="@load.Id"/>
+                                <button type="submit" class="at-btn at-btn-success w-100 justify-content-center"
+                                        onclick="return confirm('Accept this load and create an order?')">
+                                    <i class="bi bi-check-lg"></i> Accept
+                                </button>
+                            </form>
+                            <form asp-action="DeclineLoad" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="loadId" value="@load.Id"/>
+                                <button type="submit" class="at-btn at-btn-secondary w-100 justify-content-center">
+                                    <i class="bi bi-x"></i> Decline
+                                </button>
+                            </form>
+                        </div>
+                    }
+                    @if (load.IsAccepted && load.OrderId.HasValue)
+                    {
+                        <div>
+                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@load.OrderId" class="at-btn at-btn-secondary">
+                                <i class="bi bi-file-text"></i> View Order
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

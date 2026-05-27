@@ -1,0 +1,120 @@
+@using AutoTransport.Domain.Entities
+@model Quote
+@{ ViewData["Title"] = $"Quote {Model.QuoteNumber}"; }
+
+<div class="at-page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+        <a asp-action="Calculator" class="at-btn at-btn-secondary at-btn-sm"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1>Quote <span class="at-tracking">@Model.QuoteNumber</span></h1>
+            <p style="color:#64748b;font-size:13px;margin-top:2px">Created @Model.CreatedAt.ToString("MMM dd, yyyy") · Valid until @Model.ValidUntil.ToString("MMM dd, yyyy")</p>
+        </div>
+    </div>
+    <span class="at-badge @Model.Status.ToString().ToLower()" style="font-size:13px;padding:6px 14px">@Model.Status</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- PDF Preview Frame -->
+        <div class="at-card mb-4" style="padding:0;overflow:hidden">
+            <div style="background:#f1f5f9;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0">
+                <span style="font-size:13px;font-weight:500"><i class="bi bi-file-pdf me-2 text-danger"></i>Quote Preview</span>
+                <div style="display:flex;gap:8px">
+                    <button onclick="document.getElementById('previewFrame').src='/Quotes/PreviewHtml/@Model.Id'" class="at-btn at-btn-secondary at-btn-sm">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                    <a href="/Quotes/PreviewHtml/@Model.Id" target="_blank" class="at-btn at-btn-secondary at-btn-sm">
+                        <i class="bi bi-box-arrow-up-right"></i> Open in new tab
+                    </a>
+                </div>
+            </div>
+            <iframe id="previewFrame" src="/Quotes/PreviewHtml/@Model.Id"
+                    style="width:100%;height:700px;border:none;background:white"></iframe>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Quote Summary -->
+        <div class="at-card mb-3">
+            <div class="at-card-title mb-3"><i class="bi bi-info-circle me-2"></i>Summary</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+                <div style="display:flex;justify-content:space-between"><span style="color:#64748b">Customer</span><span style="font-weight:500">@Model.CustomerName</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#64748b">Email</span><span style="font-size:12px">@Model.CustomerEmail</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#64748b">Route</span><span style="text-align:right;max-width:160px">@Model.PickupLocation → @Model.DeliveryLocation</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#64748b">Distance</span><span>@Model.EstimatedMiles.ToString("N0") miles</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#64748b">Carrier</span><span>@(Model.IsEnclosed ? "Enclosed" : "Open")</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#64748b">Vehicles</span><span>@Model.Vehicles.Count vehicle(s)</span></div>
+                <hr style="margin:4px 0;border-color:#f1f5f9"/>
+                <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:#1e40af">
+                    <span>Total</span><span>$@Model.TotalAmount.ToString("N0")</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Quote -->
+        <div class="at-card mb-3">
+            <div class="at-card-title mb-3"><i class="bi bi-pencil me-2"></i>Edit Quote</div>
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <div class="at-form-group">
+                    <label>Base Amount ($)</label>
+                    <input name="baseAmount" type="number" step="0.01" class="form-control" value="@Model.BaseAmount"/>
+                </div>
+                <div class="at-form-group">
+                    <label>Adjustments ($) <span style="font-size:11px;color:#64748b">Use negative for discount</span></label>
+                    <input name="adjustments" type="number" step="0.01" class="form-control" value="@Model.Adjustments"/>
+                </div>
+                <div class="at-form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" class="form-control" rows="2">@Model.Notes</textarea>
+                </div>
+                <button type="submit" class="at-btn at-btn-secondary w-100 justify-content-center">
+                    <i class="bi bi-save"></i> Save Changes
+                </button>
+            </form>
+        </div>
+
+        <!-- Send Actions -->
+        @if (Model.Status == QuoteStatus.Draft || Model.Status == QuoteStatus.Sent)
+        {
+            <div class="at-card" style="border:2px solid #1e40af">
+                <div class="at-card-title mb-3" style="color:#1e40af"><i class="bi bi-send me-2"></i>Send to Customer</div>
+                <p style="font-size:12px;color:#64748b;margin-bottom:12px">
+                    This will email the quote to <strong>@Model.CustomerEmail</strong> with a branded HTML template.
+                </p>
+                <form asp-action="Send" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="at-btn at-btn-primary w-100 justify-content-center"
+                            onclick="return confirm('Send this quote to @Model.CustomerEmail?')">
+                        <i class="bi bi-envelope"></i> Send Quote Email
+                    </button>
+                </form>
+            </div>
+        }
+        @if (Model.Status == QuoteStatus.Sent)
+        {
+            <div class="at-card mt-3" style="background:#f0fdf4;border:1px solid #bbf7d0">
+                <div style="text-align:center;padding:12px">
+                    <i class="bi bi-check-circle-fill" style="font-size:28px;color:#16a34a"></i>
+                    <div style="font-weight:600;margin-top:6px;color:#166534">Quote Sent</div>
+                    <div style="font-size:12px;color:#4ade80">Customer has been emailed</div>
+                </div>
+            </div>
+        }
+
+        <!-- Vehicle List -->
+        <div class="at-card mt-3">
+            <div class="at-card-title mb-3"><i class="bi bi-truck me-2"></i>Vehicles (@Model.Vehicles.Count)</div>
+            @foreach (var v in Model.Vehicles.OrderBy(x => x.SortOrder))
+            {
+                <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px">
+                    <div>
+                        <div style="font-weight:500">@v.Year @v.Make @v.Model</div>
+                        <div style="font-size:11px;color:#64748b">@v.Type · @(v.IsRunning ? "Running" : "Non-running")</div>
+                    </div>
+                    <div style="font-weight:600;color:#16a34a">$@v.Price.ToString("N0")</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
